@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>HHWairy 2027</title>
+  <meta name="description" content="A small fairy reads three cards for your 2027. 꼬마 요정이 읽어 주는 2027년 카드 세 장.">
+  <meta property="og:title" content="HHWairy 2027">
+  <meta property="og:description" content="A small fairy reads three cards for your 2027. 꼬마 요정이 읽어 주는 2027년 카드 세 장.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-60 -60 120 120'%3E%3Cpath d='M0-38L12-16L36-12L19 6L22 31L0 20L-22 31L-19 6L-36-12L-12-16Z' fill='%23CB9182' stroke='%23CB9182' stroke-width='26' stroke-linejoin='round'/%3E%3Ccircle cx='-13' cy='0' r='6' fill='%232E1F1E'/%3E%3Ccircle cx='13' cy='0' r='6' fill='%232E1F1E'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#CB9182">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Gowun+Dodum&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- The sleeping star on the back of every card. It wakes up when you point at it. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="sleeper" viewBox="-60 -60 120 120">
+      <path d="M0-38L12-16L36-12L19 6L22 31L0 20L-22 31L-19 6L-36-12L-12-16Z" fill="#FFF6EA" stroke="#FFF6EA" stroke-width="24" stroke-linejoin="round"/>
+      <g fill="none" stroke="#2E1F1E" stroke-width="4" stroke-linecap="round">
+        <path d="M-20-1Q-14 5-8-1M8-1Q14 5 20-1" style="opacity:calc(1 - var(--awake, 0))"/>
+        <path d="M-5 11Q0 15 5 11"/>
+      </g>
+      <g fill="#2E1F1E" style="opacity:var(--awake, 0)"><circle cx="-14" cy="0" r="5"/><circle cx="14" cy="0" r="5"/></g>
+    </symbol>
+  </svg>
+
+  <!-- Flat color behind everything. script.js floods it with the next color. -->
+  <div class="paint" id="paint" aria-hidden="true"></div>
+
+  <div class="app" id="app" data-screen="welcome">
+    <header class="bar">
+      <div class="lang" role="group" aria-label="Language / 언어">
+        <button type="button" data-lang="en" lang="en">English</button>
+        <button type="button" data-lang="ko" lang="ko">한국어</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- SCREEN 1: WELCOME -->
+      <section class="screen welcome" id="screen-welcome">
+        <h1 class="wordmark" tabindex="-1" aria-label="HHWairy 2027"><span>H</span><span>H</span><span>W</span><span>a</span><span>i</span><span>r</span><span>y</span></h1>
+        <div class="stage">
+          <p class="bubble" data-i18n="intro"></p>
+          <div class="fairy hero-fairy" data-fairy="open"></div>
+          <div class="burst" aria-hidden="true"><span>2027</span></div>
+          <button class="btn" type="button" id="enter" data-i18n="enter"></button>
+        </div>
+        <footer class="ground"><p data-i18n="disclaimer"></p></footer>
+      </section>
+
+      <!-- SCREEN 2: NAME -->
+      <section class="screen inside" id="screen-name" hidden>
+        <div class="fairy" data-fairy="wow"></div>
+        <form id="name-form" novalidate>
+          <h2 tabindex="-1"><label for="name" data-i18n="nameTitle"></label></h2>
+          <p id="name-hint" data-i18n="nameHint"></p>
+          <input id="name" name="name" type="text" maxlength="20" autocomplete="given-name"
+                 autocapitalize="words" spellcheck="false" enterkeyhint="go"
+                 aria-describedby="name-hint name-error">
+          <p class="error" id="name-error" role="alert"></p>
+          <button class="btn" type="submit" data-i18n="nameSubmit"></button>
+        </form>
+      </section>
+
+      <!-- SCREEN 3: GREETING -->
+      <section class="screen inside" id="screen-greeting" hidden>
+        <div class="fairy" data-fairy="happy"></div>
+        <h2 tabindex="-1" id="greeting"></h2>
+        <p data-i18n="greetingText"></p>
+        <div class="actions">
+          <button class="btn" type="button" id="to-table" data-i18n="toTable"></button>
+          <button class="link" type="button" id="rename" data-i18n="rename"></button>
+        </div>
+      </section>
+
+      <!-- SCREEN 4: CHOOSE THREE CARDS -->
+      <section class="screen inside wide" id="screen-table" hidden>
+        <h2 tabindex="-1" data-i18n="tableTitle"></h2>
+        <p data-i18n="tableHint"></p>
+        <ol class="slots" id="slots"></ol>
+        <div class="spread" id="spread"></div>
+        <p class="sr-only" id="picked" role="status"></p>
+        <button class="btn" type="button" id="to-reveal" data-i18n="toReveal" disabled></button>
+      </section>
+
+      <!-- SCREEN 5: REVEAL ONE CARD AT A TIME -->
+      <section class="screen inside wide" id="screen-reveal" hidden>
+        <h2 class="position" tabindex="-1" id="position"></h2>
+        <div class="reveal">
+          <button type="button" class="card flip" id="flip">
+            <span class="flip-inner">
+              <span class="back"><svg aria-hidden="true"><use href="#sleeper"/></svg></span>
+              <span class="flip-front" id="flip-front"></span>
+            </span>
+          </button>
+          <div class="meaning" id="meaning" hidden>
+            <h3 tabindex="-1" id="meaning-name"></h3>
+            <p class="symbol" id="meaning-symbol"></p>
+            <p id="meaning-1"></p>
+            <div class="says">
+              <div class="fairy" data-fairy="wink"></div>
+              <p class="bubble side" id="meaning-2"></p>
+            </div>
+          </div>
+        </div>
+        <button class="btn" type="button" id="reveal-next"></button>
+      </section>
+
+      <!-- SCREEN 6: FINAL READING -->
+      <section class="screen inside wide" id="screen-reading" hidden>
+        <h2 tabindex="-1" id="reading-title"></h2>
+        <ul class="trio" id="reading-cards"></ul>
+        <div class="chat">
+          <div class="fairy" data-fairy="open"></div>
+          <div class="chat-text" id="reading-text"></div>
+        </div>
+        <p class="message"><span data-i18n="remember"></span><strong id="reading-message"></strong></p>
+        <dl class="lucky">
+          <div><dt data-i18n="luckyColor"></dt><dd><i id="swatch"></i><span id="color-name"></span></dd></div>
+          <div><dt data-i18n="luckyNumber"></dt><dd class="burst"><span id="number"></span></dd></div>
+        </dl>
+        <button class="btn" type="button" id="to-certificate" data-i18n="toCertificate"></button>
+      </section>
+
+      <!-- SCREEN 7: CERTIFICATE -->
+      <section class="screen inside" id="screen-certificate" hidden>
+        <h2 tabindex="-1" id="certificate-title"></h2>
+        <p id="certificate-status" role="status"></p>
+        <img class="certificate" id="certificate" alt="" width="1080" height="1440" hidden>
+        <div class="actions">
+          <button class="btn" type="button" id="save" data-i18n="save"></button>
+          <button class="btn light" type="button" id="share" data-i18n="share" hidden></button>
+        </div>
+        <p class="small" data-i18n="certificateHint"></p>
+        <div class="actions">
+          <button class="link" type="button" id="replay" data-i18n="replay"></button>
+          <button class="link" type="button" id="new-visitor" data-i18n="newVisitor"></button>
+          <button class="link" type="button" id="back-to-reading" data-i18n="backToReading"></button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
